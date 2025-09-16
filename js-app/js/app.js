@@ -3,6 +3,7 @@ import { Welcome } from './components/Welcome.js';
 import { Home } from './components/Home.js';
 import { About } from './components/About.js';
 import { Contact } from './components/Contact.js';
+import { Students } from './components/Students.js';
 
 class App {
     constructor() {
@@ -12,6 +13,7 @@ class App {
             home: Home(),
             about: About(),
             contact: Contact(),
+            students: Students(),
             notFound: `
                 <div style="min-height: 60vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2rem;">
                     <h1 style="font-size: 6rem; font-weight: 800; color: #e2e8f0; margin: 0; line-height: 1;">404</h1>
@@ -33,7 +35,8 @@ class App {
         this.navItems = [
             { path: '/', name: 'Home' },
             { path: '/about', name: 'About' },
-            { path: '/contact', name: 'Contact' }
+            { path: '/contact', name: 'Contact' },
+            { path: '/students', name: 'Students' }
         ];
         
         // Current page state
@@ -45,6 +48,7 @@ class App {
             '/home': 'home',
             '/about': 'about',
             '/contact': 'contact',
+            '/students': 'students',
             '404': 'notFound'
         };
         
@@ -54,6 +58,7 @@ class App {
             'home': 'Home',
             'about': 'About Us',
             'contact': 'Contact Us',
+            'students': 'Students',
             'notFound': 'Page Not Found'
         };
 
@@ -290,6 +295,9 @@ class App {
         
         // Scroll to top on page change
         window.scrollTo(0, 0);
+
+        // Attach Students page handlers (if present on this page)
+        this.attachStudentsHandlers();
     }
     
     /**
@@ -298,6 +306,85 @@ class App {
     getPageTitle(path) {
         const pageKey = this.pages[path] || 'notFound';
         return `${this.titles[pageKey] || this.titles['notFound']} | My App`;
+    }
+
+    /**
+     * Attach event handlers for the Students page
+     */
+    attachStudentsHandlers() {
+        const btn = document.getElementById('loadStudentsBtn');
+        if (!btn) return; // Not on the Students page
+
+        const tbody = document.getElementById('studentsTableBody');
+        const info = document.getElementById('studentsInfo');
+
+        btn.onclick = async () => {
+            if (tbody) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" style="padding: 16px; text-align: center; color: #6b7280;">Loading...</td>
+                    </tr>
+                `;
+            }
+
+            try {
+                const res = await fetch('/api/students', {
+                    headers: { 'Accept': 'application/json' }
+                });
+
+                if (!res.ok) {
+                    throw new Error(`Request failed with status ${res.status}`);
+                }
+
+                const data = await res.json();
+
+                if (!Array.isArray(data)) {
+                    throw new Error('Unexpected response format');
+                }
+
+                if (info) {
+                    info.style.display = 'block';
+                    info.style.background = '#e6f7ed';
+                    info.style.color = '#166534';
+                    info.textContent = `Loaded ${data.length} student(s).`;
+                }
+
+                if (tbody) {
+                    if (data.length === 0) {
+                        tbody.innerHTML = `
+                            <tr>
+                                <td colspan="6" style="padding: 16px; text-align: center; color: #6b7280;">No students found.</td>
+                            </tr>
+                        `;
+                    } else {
+                        tbody.innerHTML = data.map((s, idx) => `
+                            <tr>
+                                <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">${idx + 1}</td>
+                                <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">${s.student_id ?? ''}</td>
+                                <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">${s.first_name ?? ''}</td>
+                                <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">${s.last_name ?? ''}</td>
+                                <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">${s.middle_name ?? ''}</td>
+                                <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">${s.created_at ? new Date(s.created_at).toLocaleString() : ''}</td>
+                            </tr>
+                        `).join('');
+                    }
+                }
+            } catch (err) {
+                if (tbody) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="6" style="padding: 16px; text-align: center; color: #b91c1c;">Failed to load students: ${err.message}</td>
+                        </tr>
+                    `;
+                }
+                if (info) {
+                    info.style.display = 'block';
+                    info.style.background = '#fee2e2';
+                    info.style.color = '#991b1b';
+                    info.textContent = 'There was a problem fetching students.';
+                }
+            }
+        };
     }
 }
 

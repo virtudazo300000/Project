@@ -69,6 +69,7 @@
             <a href="{{ route('home') }}">Home</a>
             <a href="{{ route('about') }}">About Us</a>
             <a href="{{ route('contact.form') }}">Contact</a>
+            <a href="{{ route('students') }}">Students</a>
         </nav>
     </header>
 
